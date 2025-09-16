@@ -1,0 +1,6 @@
+@ApiLoL_HostAddress = http://localhost:5255
+
+GET {{ApiLoL_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
