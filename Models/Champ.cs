@@ -14,11 +14,12 @@ namespace ApiLoL.Models
         public string Lane { get; set; }
 
         // Skills
-
-
         public string SkillQ { get; set; }
         public string SkillW { get; set; }
         public string SkillE { get; set; }
         public string SkillR { get; set; }
+
+        //Imagem
+        public string ImageChamp { get; set; }
     }
 }

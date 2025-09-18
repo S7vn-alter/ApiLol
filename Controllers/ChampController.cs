@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ApiLoL.Context;
 using ApiLoL.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,8 +21,32 @@ namespace ApiLoL.Controllers
         }
 
         [HttpPost]
-        public IActionResult Create(Champ champ)
+        public async Task<IActionResult> Create([FromForm] Champ champ, IFormFile file)
         {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest("É necessário enviar uma imagem.");
+            }
+
+            // Pasta para salvar imagens
+            var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+            if (!Directory.Exists(folderPath))
+            {
+                Directory.CreateDirectory(folderPath);
+            }
+
+            // Nome único para o arquivo
+            var fileName = $"{Guid.NewGuid()}_{file.FileName}";
+            var filePath = Path.Combine(folderPath, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            // Define o caminho da imagem no champ
+            champ.ImageChamp = $"/images/{fileName}";
+
             _context.Champs.Add(champ);
             _context.SaveChanges();
 
@@ -77,7 +102,6 @@ namespace ApiLoL.Controllers
         }
 
         [HttpPut("{id}")]
-
         public IActionResult Atualizar(int id, Champ champ)
         {
             var champBanco = _context.Champs.Find(id);
@@ -90,16 +114,15 @@ namespace ApiLoL.Controllers
             champBanco.Name = champ.Name;
             champBanco.Lane = champ.Lane;
 
-            champBanco.Skills.SkillQ = champ.Skills.SkillQ;
-            champBanco.Skills.SkillW = champ.Skills.SkillW;
-            champBanco.Skills.SkillE = champ.Skills.SkillE;
-            champBanco.Skills.SkillR = champ.Skills.SkillR;
+            champBanco.SkillQ = champ.SkillQ;
+            champBanco.SkillW = champ.SkillW;
+            champBanco.SkillE = champ.SkillE;
+            champBanco.SkillR = champ.SkillR;
 
             _context.Champs.Update(champBanco);
             _context.SaveChanges();
 
             return Ok(champBanco);
-
         }
 
         [HttpDelete("{id}")]
@@ -118,6 +141,52 @@ namespace ApiLoL.Controllers
             return NoContent();
 
         }
+
+        [HttpPost("upload/{id}")]
+
+        public async Task<IActionResult> UplooadImage(int id, IFormFile file)
+        {
+            var champBanco = _context.Champs.Find(id);
+
+            if (champBanco == null)
+            {
+                return NotFound("Nenhum campeão encontrado");
+            }
+
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest("Nenhum arquivo enviado");
+            }
+
+            var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+
+            if (!Directory.Exists(folderPath))
+            {
+                Directory.CreateDirectory(folderPath);
+            }
+
+            var fileName = $"{Guid.NewGuid()}_{file.FileName}";
+            var filePath = Path.Combine(folderPath, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            champBanco.ImageChamp = $"/images/{fileName}";
+            _context.Champs.Update(champBanco);
+            _context.SaveChanges();
+
+
+            return Ok(new
+            {
+                message = "Imagem enviada com sucesso",
+                champId = champBanco.Id,
+                imageUrl = champBanco.ImageChamp
+            });
+        }
+
+
 
     }
 }
